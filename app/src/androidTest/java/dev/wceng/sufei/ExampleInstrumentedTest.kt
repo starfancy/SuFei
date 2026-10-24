@@ -19,6 +19,7 @@ class ExampleInstrumentedTest {
     fun useAppContext() {
         // Context of the app under test.
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("dev.wceng.sufei", appContext.packageName)
+        // debug 构建类型带有 applicationIdSuffix = ".debug"
+        assertEquals(BuildConfig.APPLICATION_ID, appContext.packageName)
     }
 }
