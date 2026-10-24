@@ -57,6 +57,16 @@ android {
 }
 
 
+// The "Kotlin by JetBrains" VS Code extension (0.0.27) fetches the androidTest
+// variant's generated source dirs during Gradle import without running
+// generateDebugAndroidTestBuildConfig first, which fails under Gradle 9
+// ("Querying the mapped value ... before task has completed is not supported").
+// prepareKotlinIdeaImport only exists while an IDE init script is running, so
+// this has no effect on command-line builds.
+tasks.matching { it.name == "prepareKotlinIdeaImport" }.configureEach {
+    dependsOn(tasks.named("generateDebugAndroidTestBuildConfig"))
+}
+
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
