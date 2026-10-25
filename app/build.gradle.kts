@@ -54,6 +54,15 @@ android {
             assets.srcDirs(files("$projectDir/schemas"))
         }
     }
+
+    // 输出 APK 统一命名为 sufei-<变体>.apk（如 sufei-debug.apk）
+    applicationVariants.configureEach {
+        val variantName = name
+        outputs.configureEach {
+            (this as com.android.build.gradle.internal.api.ApkVariantOutputImpl)
+                .outputFileName = "sufei-${variantName}.apk"
+        }
+    }
 }
 
 
