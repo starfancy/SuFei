@@ -29,6 +29,7 @@
     <string name="widget_bedside_poem_desc">將喜歡的詩詞固定到桌面</string>
     <string name="action_pin_widget">固定到桌面</string>
     <string name="widget_daily_poem_loading">載入中…</string>
+    <string name="widget_pin_unsupported">目前桌面不支援自動新增小工具，請長按桌面空白處，從小工具清單手動新增「枕邊詩」</string>
     <string name="widget_bedside_poem_empty">請在詳情頁\n點擊 Pin 固定詩詞</string>
 
     <!-- Explore -->

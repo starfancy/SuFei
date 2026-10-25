@@ -31,6 +31,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
@@ -83,6 +85,8 @@ fun DetailScreen(
     val currentSentenceIndex by viewModel.currentSentenceIndex.collectAsState()
 
     val errorPoemNotFound = stringResource(R.string.error_poem_not_found)
+    val widgetPinUnsupported = stringResource(R.string.widget_pin_unsupported)
+    val snackbarHostState = remember { SnackbarHostState() }
 
     DisposableEffect(viewModel) {
         onDispose {
@@ -108,17 +112,23 @@ fun DetailScreen(
         onTagClick = onTagClick,
         onDynastyClick = onDynastyClick,
         onPinToWidget = {
-            viewModel.pinToWidget()
             scope.launch {
+                // 先保存待固定的诗词；即使桌面不支持自动固定，用户手动添加小部件时也能读到
+                viewModel.pinToWidget()
+                val widgetManager = GlanceAppWidgetManager(context)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-                    GlanceAppWidgetManager(context)
-                        .setWidgetPreviews(BedsidePoemWidgetReceiver::class)
+                    widgetManager.setWidgetPreviews(BedsidePoemWidgetReceiver::class)
                 }
-                GlanceAppWidgetManager(context).requestPinGlanceAppWidget(
+                // 系统版本低于 Android 8，或当前桌面不支持固定 API（常见于 MIUI/HyperOS
+                // 系统桌面）时返回 false，Glance 不会有任何界面反馈，需要自行提示用户
+                val supported = widgetManager.requestPinGlanceAppWidget(
                     receiver = BedsidePoemWidgetReceiver::class.java,
                     preview = BedsidePoemWidget(),
                     previewState = DpSize(250.dp, 180.dp)
                 )
+                if (!supported) {
+                    snackbarHostState.showSnackbar(widgetPinUnsupported)
+                }
             }
         },
         onFavoriteToggle = { isFavorite ->
@@ -126,7 +136,8 @@ fun DetailScreen(
         },
         onTtsToggle = { sentences ->
             viewModel.toggleTts(sentences)
-        }
+        },
+        snackbarHostState = snackbarHostState
     )
 }
 
@@ -142,12 +153,14 @@ fun DetailContent(
     onDynastyClick: (String) -> Unit,
     onPinToWidget: () -> Unit,
     onFavoriteToggle: (Boolean) -> Unit,
-    onTtsToggle: (List<String>) -> Unit
+    onTtsToggle: (List<String>) -> Unit,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { },
