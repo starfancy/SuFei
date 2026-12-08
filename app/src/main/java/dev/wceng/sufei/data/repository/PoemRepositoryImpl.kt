@@ -2,7 +2,9 @@ package dev.wceng.sufei.data.repository
 
 import dev.wceng.sufei.data.local.datastore.UserPreferencesDataSource
 import dev.wceng.sufei.data.local.room.PoemDao
+import dev.wceng.sufei.data.local.room.PoemSearchQueryBuilder
 import dev.wceng.sufei.data.local.room.PoetDao
+import dev.wceng.sufei.data.local.room.PoetSearchQueryBuilder
 import dev.wceng.sufei.data.local.room.TagDao
 import dev.wceng.sufei.data.local.room.TuneDao
 import dev.wceng.sufei.data.local.room.entity.toPoet
@@ -16,6 +18,7 @@ import dev.wceng.sufei.data.model.Tune
 import dev.wceng.sufei.data.model.UserPoem
 import dev.wceng.sufei.util.ChineseConverter
 import dev.wceng.sufei.util.convert
+import dev.wceng.sufei.util.splitSearchKeywords
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -79,13 +82,15 @@ class PoemRepositoryImpl @Inject constructor(
         tune: String?,
         limit: Int
     ): Flow<List<UserPoem>> {
-        val sQuery = ChineseConverter.toSimplified(query)
+        val keywords = ChineseConverter.toSimplified(query).splitSearchKeywords()
         val sDynasty = dynasty?.let { ChineseConverter.toSimplified(it) }
         val sTag = tag?.let { ChineseConverter.toSimplified(it) }
         val sTune = tune?.let { ChineseConverter.toSimplified(it) }
+        val sqlQuery = PoemSearchQueryBuilder.build(keywords, sDynasty, sTag, sTune, limit)
+            .toSupportSQLiteQuery()
 
         return combine(
-            poemDao.searchPoems(sQuery, sDynasty, sTag, sTune, limit),
+            poemDao.searchPoems(sqlQuery),
             userPreferencesDataSource.userPreferencesFlow
         ) { entities, prefs ->
             entities.map { entity ->
@@ -169,9 +174,11 @@ class PoemRepositoryImpl @Inject constructor(
         }.flowOn(Dispatchers.IO)
 
     override fun searchPoets(query: String): Flow<List<Poet>> {
-        val sQuery = ChineseConverter.toSimplified(query)
+        val keywords = ChineseConverter.toSimplified(query).splitSearchKeywords()
+        val sqlQuery = PoetSearchQueryBuilder.build(keywords, limit = 20)
+            .toSupportSQLiteQuery()
         return combine(
-            poetDao.searchPoetsByName(sQuery),
+            poetDao.searchPoets(sqlQuery),
             userPreferencesDataSource.userPreferencesFlow
         ) { entities, prefs ->
             entities.map { it.toPoet().convert(prefs.chineseVariant) }

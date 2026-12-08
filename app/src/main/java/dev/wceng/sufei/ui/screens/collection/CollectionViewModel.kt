@@ -7,6 +7,7 @@ import dev.wceng.sufei.data.repository.UserPreferencesRepository
 import dev.wceng.sufei.domain.model.GroupedUserPoem
 import dev.wceng.sufei.domain.usecase.GetGroupedFavoritesUseCase
 import dev.wceng.sufei.util.ChineseConverter
+import dev.wceng.sufei.util.splitSearchKeywords
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -27,13 +28,19 @@ class CollectionViewModel @Inject constructor(
     ) { groupedPoems, query ->
         if (query.isBlank()) return@combine groupedPoems
 
-        val simplifiedQuery = ChineseConverter.toSimplified(query)
+        // 多关键字 AND：每个关键字命中标题/作者/内容任一字段即可
+        val keywords = ChineseConverter.toSimplified(query).splitSearchKeywords()
         groupedPoems.mapNotNull { group ->
             val filteredPoems = group.poems.filter { userPoem ->
                 val poem = userPoem.poem
-                ChineseConverter.toSimplified(poem.title).contains(simplifiedQuery, ignoreCase = true) ||
-                        ChineseConverter.toSimplified(poem.author).contains(simplifiedQuery, ignoreCase = true) ||
-                        ChineseConverter.toSimplified(poem.content).contains(simplifiedQuery, ignoreCase = true)
+                val title = ChineseConverter.toSimplified(poem.title)
+                val author = ChineseConverter.toSimplified(poem.author)
+                val content = ChineseConverter.toSimplified(poem.content)
+                keywords.all { keyword ->
+                    title.contains(keyword, ignoreCase = true) ||
+                            author.contains(keyword, ignoreCase = true) ||
+                            content.contains(keyword, ignoreCase = true)
+                }
             }
             if (filteredPoems.isNotEmpty()) {
                 group.copy(poems = filteredPoems)

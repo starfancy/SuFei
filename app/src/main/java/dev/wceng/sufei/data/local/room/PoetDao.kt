@@ -1,6 +1,7 @@
 package dev.wceng.sufei.data.local.room
 
 import androidx.room.*
+import androidx.sqlite.db.SupportSQLiteQuery
 import dev.wceng.sufei.data.local.room.entity.PoetEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -24,6 +25,9 @@ interface PoetDao {
     @Query("SELECT id FROM poets WHERE name = :name LIMIT 1")
     suspend fun getPoetIdByName(name: String): String?
 
-    @Query("SELECT * FROM poets WHERE name LIKE '%' || :query || '%' LIMIT :limit")
-    fun searchPoetsByName(query: String, limit: Int = 20): Flow<List<PoetEntity>>
+    /**
+     * 诗人多关键字搜索，SQL 由 [PoetSearchQueryBuilder] 动态构建。
+     */
+    @RawQuery(observedEntities = [PoetEntity::class])
+    fun searchPoets(query: SupportSQLiteQuery): Flow<List<PoetEntity>>
 }

@@ -53,7 +53,7 @@
     <string name="explore_search_placeholder">搜索内容</string>
     <string name="explore_tags_plaza">标签广场</string>
     <string name="explore_tunes_plaza">词牌广场</string>
-    <string name="explore_main_search_placeholder">搜索诗人、标题、内容</string>
+    <string name="explore_main_search_placeholder">搜索诗人、标题、内容，空格分隔多个关键字</string>
     <string name="explore_section_poet">诗人</string>
     <string name="explore_section_poem">诗词</string>
 

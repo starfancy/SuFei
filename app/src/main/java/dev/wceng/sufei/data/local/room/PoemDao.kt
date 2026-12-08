@@ -1,6 +1,7 @@
 package dev.wceng.sufei.data.local.room
 
 import androidx.room.*
+import androidx.sqlite.db.SupportSQLiteQuery
 import dev.wceng.sufei.data.local.room.entity.PoemEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -24,15 +25,11 @@ interface PoemDao {
     @Query("SELECT COUNT(*) FROM poems")
     suspend fun getPoemCount(): Int
 
-    @Query("""
-        SELECT * FROM poems 
-        WHERE (:dynasty IS NULL OR dynasty = :dynasty)
-        AND (:tag IS NULL OR tags LIKE '%' || :tag || '%')
-        AND (:tune IS NULL OR title LIKE '%' || :tune || '%')
-        AND (title LIKE '%' || :query || '%' OR author LIKE '%' || :query || '%' OR content LIKE '%' || :query || '%')
-        LIMIT :limit
-    """)
-    fun searchPoems(query: String, dynasty: String?, tag: String?, tune: String?, limit: Int = 50): Flow<List<PoemEntity>>
+    /**
+     * 多关键字搜索，SQL 由 [PoemSearchQueryBuilder] 动态构建（支持任意数量关键字）。
+     */
+    @RawQuery(observedEntities = [PoemEntity::class])
+    fun searchPoems(query: SupportSQLiteQuery): Flow<List<PoemEntity>>
 
     @Query("SELECT * FROM poems WHERE author = :authorName LIMIT :limit")
     fun getPoemsByAuthor(authorName: String, limit: Int = 20): Flow<List<PoemEntity>>
